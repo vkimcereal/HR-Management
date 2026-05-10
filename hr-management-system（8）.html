@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR 人資工作管理系統</title>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/locale/zh-tw.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/plugin/isSameOrBefore.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/plugin/isSameOrAfter.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<style>
+/* ─────────────────────────────────────────────
+   Design Tokens — 柔和溫暖版
+───────────────────────────────────────────── */
+:root {
+  /* Base — 溫暖米白系 */
+  --bg:        #f7f4ef;
+  --surface:   #ffffff;
+  --surface2:  #faf8f5;
+  --surface3:  #f2ede6;
+  --border:    #e8e2d8;
+  --border2:   #d6cfc3;
+
+  /* Text */
+  --text:      #2d2620;
+  --text2:     #6b6058;
+  --text3:     #b0a898;
+
+  /* Sidebar tokens */
+  --sb-bg:         #fdf8f2;
+  --sb-border:     #ece4d6;
+  --sb-accent:     #b86832;
+  --sb-accent-bg:  #fef0e4;
+  --sb-text:       #3d3028;
+  --sb-text2:      #9c8878;
+  --sb-text3:      #c4b4a4;
+  --sb-hover:      #f5ece0;
+  --sb-divider:    #ece5da;
+
+  /* Accent — 暖橘棕 */
+  --accent:         #b86832;
+  --accent-light:   #fef0e4;
+  --accent-glow:    rgba(184,104,50,0.13);
+
+  /* Categories */
+  /* Categories — 莫蘭迪色系 */
+  --c-onboard:      #7b9eb8;  --c-onboard-bg:   #eef3f7;  --c-onboard-soft: #d4e3ee;
+  --c-interview:    #7a9e8e;  --c-interview-bg: #eef4f1;  --c-interview-soft:#d3e6de;
+  --c-meeting:      #c4956a;  --c-meeting-bg:   #f8f1ea;  --c-meeting-soft: #eedecb;
+  --c-training:     #9a85a4;  --c-training-bg:  #f2eff5;  --c-training-soft:#e0d8e8;
+  --c-review:       #b8726e;  --c-review-bg:    #f7efee;  --c-review-soft:  #e8d0cf;
+  --c-admin:        #8a9ba8;  --c-admin-bg:     #eef1f4;  --c-admin-soft:   #d5dde4;
+
+  /* Layout */
+  --sidebar-w:  256px;
+  --topbar-h:   60px;
+  --r:     14px;
+  --r-sm:   8px;
+  --r-lg:  20px;
+
+  /* Shadows — 溫暖柔和 */
+  --sh-sm: 0 1px 4px rgba(60,40,20,0.06), 0 1px 2px rgba(60,40,20,0.03);
+  --sh:    0 4px 18px rgba(60,40,20,0.07), 0 1px 4px rgba(60,40,20,0.04);
+  --sh-lg: 0 12px 40px rgba(60,40,20,0.09), 0 4px 12px rgba(60,40,20,0.05);
+  --sh-xl: 0 24px 60px rgba(60,40,20,0.13);
+
+  --font-display: 'Sora', 'Noto Sans TC', sans-serif;
+  --font-body:    'Noto Sans TC', 'Sora', sans-serif;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ─────────────────────────────────────────────
+   Reset
+───────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* ─────────────────────────────────────────────
+   Sidebar
+───────────────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  /* 磚紅色底，比 FAB (#b86832) 稍淺、偏赭土粉 */
+  background: #c97c4a;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 100;
+  transition: transform 0.3s var(--ease);
+  overflow: hidden;
+  border-right: 1px solid rgba(0,0,0,0.08);
+}
+
+/* 右側淡淡的暗部讓 sidebar 更有立體感 */
+#sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(255,255,255,0.10) 0%, transparent 55%),
+              linear-gradient(to right, transparent 85%, rgba(0,0,0,0.06) 100%);
+  pointer-events: none;
+}
+
+.sidebar-logo {
+  padding: 26px 22px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+  margin-bottom: 6px;
+}
+
+.logo-mark {
+  width: 38px; height: 38px;
+  background: rgba(255,255,255,0.22);
+  border: 1.5px solid rgba(255,255,255,0.35);
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+
+.logo-text-wrap { line-height: 1.2; }
+.logo-title {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+}
+.logo-sub {
+  font-size: 0.68rem;
+  color: rgba(255,255,255,0.6);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* Date chip */
+.sidebar-date-chip {
+  margin: 10px 16px 14px;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 10px;
+  padding: 10px 14px;
+  position: relative;
+}
+.sdc-day {
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.65);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 2px;
+}
+.sdc-date {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+/* Nav */
+nav { flex: 1; padding: 4px 12px; overflow-y: auto; }
+
+.nav-group-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.45);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 14px 10px 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.855rem;
+  color: rgba(255,255,255,0.72);
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+  position: relative;
+  margin-bottom: 1px;
+  user-select: none;
+}
+.nav-item:hover {
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+}
+.nav-item.active {
+  background: rgba(255,255,255,0.22);
+  color: #fff;
+  font-weight: 700;
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 18px;
+  background: #fff;
+  border-radius: 0 2px 2px 0;
+  opacity: 0.85;
+}
+.nav-icon { font-size: 1rem; width: 22px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(255,255,255,0.3);
+  color: #fff;
+  min-width: 20px;
+  text-align: center;
+}
+.nav-badge.urgent { background: rgba(220,38,38,0.75); }
+
+.sidebar-bottom {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255,255,255,0.15);
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.45);
+}
+
+/* Overlay */
+#sidebar-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(2px);
+  z-index: 99;
+}
+#sidebar-overlay.show { display: block; }
+
+/* ─────────────────────────────────────────────
+   Main
+───────────────────────────────────────────── */
+#main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topbar */
+#topbar {
+  height: var(--topbar-h);
+  position: sticky; top: 0; z-index: 90;
+  background: rgba(245,245,240,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+#menu-toggle {
+  display: none;
+  background: none; border: none;
+  font-size: 1.2rem; cursor: pointer;
+  color: var(--text2); padding: 6px;
+}
+
+#page-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  flex: 1;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.search-wrap { position: relative; }
+#search-input {
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  padding: 7px 16px 7px 38px;
+  font-size: 0.83rem;
+  background: var(--surface);
+  color: var(--text);
+  width: 210px;
+  outline: none;
+  font-family: var(--font-body);
+  transition: border-color 0.2s, box-shadow 0.2s, width 0.25s var(--ease);
+}
+#search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+  width: 270px;
+}
+.search-icon {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  font-size: 0.85rem; color: var(--text3); pointer-events: none;
+}
+
+.topbar-btn {
+  padding: 8px 20px;
+  background: #b86030;
+  color: #fff;
+  border: none; border-radius: 99px;
+  font-size: 0.82rem; font-weight: 700;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: opacity 0.15s, transform 0.15s;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(150,70,20,0.38);
+  letter-spacing: 0.01em;
+}
+.topbar-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+/* Content */
+#content { flex: 1; padding: 28px 32px; }
+
+/* ─────────────────────────────────────────────
+   Dashboard — Stat Cards
+───────────────────────────────────────────── */
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border-radius: var(--r);
+  padding: 18px 20px 16px;
+  box-shadow: var(--sh-sm);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring), box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: var(--sh); }
+
+/* Colored top stripe */
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: var(--r) var(--r) 0 0;
+}
+.sc-onboard::after   { background: var(--c-onboard); }
+.sc-interview::after { background: var(--c-interview); }
+.sc-meeting::after   { background: var(--c-meeting); }
+.sc-training::after  { background: var(--c-training); }
+.sc-review::after    { background: var(--c-review); }
+.sc-admin::after     { background: var(--c-admin); }
+
+.stat-icon {
+  font-size: 1.3rem;
+  margin-bottom: 10px;
+  display: block;
+}
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+.sc-onboard   .stat-num { color: var(--c-onboard); }
+.sc-interview .stat-num { color: var(--c-interview); }
+.sc-meeting   .stat-num { color: var(--c-meeting); }
+.sc-training  .stat-num { color: var(--c-training); }
+.sc-review    .stat-num { color: var(--c-review); }
+.sc-admin     .stat-num { color: var(--c-admin); }
+
+.stat-label { font-size: 0.72rem; color: var(--text3); font-weight: 500; }
+.stat-sub {
+  font-size: 0.65rem;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text3);
+}
+
+/* ─────────────────────────────────────────────
+   Alert Banner
+───────────────────────────────────────────── */
+.alert-banner {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: var(--r);
+  padding: 14px 18px;
+  margin-bottom: 22px;
+  animation: fadeSlideIn 0.3s var(--ease);
+}
+.alert-banner.alert-red {
+  background: var(--c-review-bg);
+  border-color: var(--c-review-soft);
+}
+.ab-icon { font-size: 1.15rem; flex-shrink: 0; margin-top: 1px; }
+.ab-body { flex: 1; }
+.ab-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: var(--text); }
+.ab-items { display: flex; flex-direction: column; gap: 3px; }
+.ab-item { font-size: 0.78rem; color: var(--text2); display: flex; align-items: center; gap: 6px; }
+
+/* ─────────────────────────────────────────────
+   Section Header
+───────────────────────────────────────────── */
+.sec-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.sec-title {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  flex: 1;
+  letter-spacing: -0.01em;
+}
+.sec-count {
+  font-size: 0.75rem;
+  color: var(--text3);
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  padding: 2px 10px;
+  border-radius: 99px;
+  font-weight: 500;
+}
+
+/* ─────────────────────────────────────────────
+   Task Cards — Redesigned
+───────────────────────────────────────────── */
+.tasks-list { display: flex; flex-direction: column; gap: 8px; }
+
+.task-card {
+  background: var(--surface);
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh-sm);
+  padding: 0;
+  display: flex;
+  overflow: hidden;
+  transition: transform 0.18s var(--ease-spring), box-shadow 0.18s;
+  position: relative;
+  animation: fadeSlideIn 0.25s var(--ease) both;
+}
+.task-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh);
+}
+.task-card.done { opacity: 0.48; }
+.task-card.done .task-title { text-decoration: line-through; color: var(--text3); }
+
+/* Left color bar */
+.task-bar {
+  width: 4px;
+  flex-shrink: 0;
+  border-radius: var(--r) 0 0 var(--r);
+}
+.cat-onboard   .task-bar { background: var(--c-onboard); }
+.cat-interview .task-bar { background: var(--c-interview); }
+.cat-meeting   .task-bar { background: var(--c-meeting); }
+.cat-training  .task-bar { background: var(--c-training); }
+.cat-review    .task-bar { background: var(--c-review); }
+.cat-admin     .task-bar { background: var(--c-admin); }
+
+.task-inner {
+  flex: 1;
+  padding: 13px 14px 12px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* Checkbox */
+.task-check {
+  width: 17px; height: 17px;
+  border-radius: 5px;
+  border: 2px solid var(--border2);
+  flex-shrink: 0;
+  margin-top: 2px;
+  cursor: pointer;
+  accent-color: var(--accent);
+  transition: transform 0.15s;
+}
+.task-check:hover { transform: scale(1.1); }
+
+.task-body { flex: 1; min-width: 0; }
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.cat-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.cat-onboard   .cat-pill { background: var(--c-onboard-bg);   color: var(--c-onboard); }
+.cat-interview .cat-pill { background: var(--c-interview-bg); color: var(--c-interview); }
+.cat-meeting   .cat-pill { background: var(--c-meeting-bg);   color: var(--c-meeting); }
+.cat-training  .cat-pill { background: var(--c-training-bg);  color: var(--c-training); }
+.cat-review    .cat-pill { background: var(--c-review-bg);    color: var(--c-review); }
+.cat-admin     .cat-pill { background: var(--c-admin-bg);     color: var(--c-admin); }
+
+.task-when {
+  font-size: 0.72rem;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.task-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.task-notes {
+  font-size: 0.78rem;
+  color: var(--text2);
+  line-height: 1.55;
+  white-space: pre-line;
+  margin-bottom: 6px;
+}
+
+.task-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.task-chip {
+  font-size: 0.7rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 8px;
+  color: var(--text2);
+}
+.task-chip b { color: var(--text); font-weight: 600; }
+
+.task-chip.notify-chip {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+/* Status badges */
+.task-badge {
+  position: absolute;
+  top: 10px;
+  right: 74px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+.badge-overdue    { background: var(--c-review); color: #fff; }
+.badge-soon       { background: #f97316; color: #fff; }
+.badge-auto       { background: #dbeafe; color: #1d4ed8; }
+
+.task-overdue-text {
+  font-size: 0.68rem;
+  color: var(--c-review);
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+/* Actions */
+.task-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 10px 10px 0;
+  flex-shrink: 0;
+}
+.task-btn {
+  width: 28px; height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 0.82rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.task-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.task-btn.del:hover { border-color: var(--c-review); color: var(--c-review); background: var(--c-review-bg); }
+
+/* ─────────────────────────────────────────────
+   Empty State
+───────────────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--text3);
+}
+.empty-icon { font-size: 2.8rem; margin-bottom: 10px; opacity: 0.5; }
+.empty-text { font-size: 0.85rem; }
+
+/* ─────────────────────────────────────────────
+   Section Divider
+───────────────────────────────────────────── */
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 12px;
+}
+.section-divider span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text3);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.section-divider::before,
+.section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ─────────────────────────────────────────────
+   Calendar
+───────────────────────────────────────────── */
+.cal-wrap {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh);
+  overflow: hidden;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.cal-nav-month {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  flex: 1;
+  letter-spacing: -0.02em;
+}
+.cal-btn {
+  width: 34px; height: 34px;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+  transition: all 0.15s;
+}
+.cal-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.cal-today-btn {
+  padding: 0 14px;
+  width: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--font-body);
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+.cal-wd {
+  text-align: center;
+  padding: 9px 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+.cal-wd:first-child { color: var(--c-review); }
+.cal-wd:last-child  { color: var(--c-interview); }
+
+.cal-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+
+.cal-cell {
+  min-height: 96px;
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cal-cell:hover { background: var(--accent-light); }
+.cal-cell:nth-child(7n) { border-right: none; }
+.cal-cell.other { background: var(--surface2); }
+.cal-cell.other .cal-dn { color: var(--text3); }
+.cal-cell.today { background: #f0f4ff; }
+
+.cal-dn {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+.cal-cell.today .cal-dn {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(79,110,247,0.4);
+}
+
+.cal-ev {
+  font-size: 0.67rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  max-width: 100%;
+}
+.cat-onboard   .cal-ev, .cal-ev.cat-onboard   { background: var(--c-onboard-bg);   color: var(--c-onboard); }
+.cat-interview .cal-ev, .cal-ev.cat-interview { background: var(--c-interview-bg); color: var(--c-interview); }
+.cat-meeting   .cal-ev, .cal-ev.cat-meeting   { background: var(--c-meeting-bg);   color: var(--c-meeting); }
+.cat-training  .cal-ev, .cal-ev.cat-training  { background: var(--c-training-bg);  color: var(--c-training); }
+.cat-review    .cal-ev, .cal-ev.cat-review    { background: var(--c-review-bg);    color: var(--c-review); }
+.cat-admin     .cal-ev, .cal-ev.cat-admin     { background: var(--c-admin-bg);     color: var(--c-admin); }
+.cal-more { font-size: 0.65rem; color: var(--text3); padding-left: 4px; }
+
+/* ─────────────────────────────────────────────
+   Week View
+───────────────────────────────────────────── */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+.week-col {
+  background: var(--surface);
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: var(--sh-sm);
+}
+.week-col-head {
+  padding: 12px 10px 10px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.week-col-head .wd { font-size: 0.65rem; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px; }
+.week-col-head .wdate {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text2);
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto;
+  border-radius: 9px;
+}
+.week-col.today-col .week-col-head { background: var(--accent-light); }
+.week-col.today-col .week-col-head .wdate {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(79,110,247,0.35);
+}
+.week-col-body { padding: 8px; display: flex; flex-direction: column; gap: 4px; min-height: 80px; }
+.week-ev {
+  font-size: 0.7rem;
+  padding: 5px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+  border-left: 2px solid;
+  line-height: 1.35;
+}
+.week-ev:hover { opacity: 0.82; transform: translateX(2px); }
+.week-ev .ev-time { font-size: 0.62rem; opacity: 0.65; margin-bottom: 1px; }
+.week-ev .ev-title { font-weight: 600; }
+.week-ev.cat-onboard   { background: var(--c-onboard-bg);   color: var(--c-onboard);   border-left-color: var(--c-onboard); }
+.week-ev.cat-interview { background: var(--c-interview-bg); color: var(--c-interview); border-left-color: var(--c-interview); }
+.week-ev.cat-meeting   { background: var(--c-meeting-bg);   color: var(--c-meeting);   border-left-color: var(--c-meeting); }
+.week-ev.cat-training  { background: var(--c-training-bg);  color: var(--c-training);  border-left-color: var(--c-training); }
+.week-ev.cat-review    { background: var(--c-review-bg);    color: var(--c-review);    border-left-color: var(--c-review); }
+.week-ev.cat-admin     { background: var(--c-admin-bg);     color: var(--c-admin);     border-left-color: var(--c-admin); }
+.week-empty { font-size: 0.7rem; color: var(--text3); padding: 6px 4px; }
+
+/* ─────────────────────────────────────────────
+   FAB
+───────────────────────────────────────────── */
+#fab {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  width: 52px; height: 52px;
+  background: #c97c4a;
+  color: #fff;
+  border: none; border-radius: 50%;
+  font-size: 1.5rem;
+  font-weight: 300;
+  box-shadow: 0 4px 20px rgba(180,90,40,0.42), 0 0 0 4px rgba(201,124,74,0.14);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 150;
+  transition: transform 0.2s var(--ease-spring), box-shadow 0.2s;
+}
+#fab:hover {
+  transform: scale(1.1) translateY(-2px);
+  box-shadow: 0 8px 30px rgba(180,90,40,0.50), 0 0 0 6px rgba(201,124,74,0.14);
+}
+#fab:active { transform: scale(0.96); }
+
+/* ─────────────────────────────────────────────
+   Modal
+───────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(10,10,20,0.45);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.18s ease;
+}
+
+.modal-box {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--sh-xl);
+  border: 1px solid var(--border);
+  animation: modalIn 0.25s var(--ease-spring);
+}
+
+.modal-head {
+  display: flex; align-items: center;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0;
+  background: var(--surface);
+  z-index: 1;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.modal-head h3 {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.modal-close {
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text2);
+  cursor: pointer;
+  font-size: 0.9rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.modal-close:hover { background: var(--border); color: var(--text); }
+
+.modal-body { padding: 20px 22px; }
+.modal-foot {
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  background: var(--surface2);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+/* Form */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fg-full { grid-column: 1 / -1; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text2);
+  letter-spacing: 0.02em;
+}
+.form-control {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.875rem;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+.form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.form-control[readonly] { background: var(--surface2); color: var(--text2); cursor: default; }
+textarea.form-control { resize: vertical; min-height: 72px; line-height: 1.55; }
+
+#dynamic-fields {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border2);
+}
+
+/* Buttons */
+.btn {
+  padding: 9px 20px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-body);
+  border: none;
+  transition: all 0.15s;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(79,110,247,0.3);
+}
+.btn-primary:hover { background: #3b5ce0; box-shadow: 0 4px 14px rgba(79,110,247,0.4); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text2);
+  border: 1.5px solid var(--border);
+}
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+.btn-danger {
+  background: var(--c-review-bg);
+  color: var(--c-review);
+  border: 1.5px solid var(--c-review-soft);
+}
+.btn-danger:hover { background: var(--c-review-soft); }
+
+/* Day Detail Modal */
+.ddi {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border-left: 3px solid;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+  border-left-width: 3px;
+}
+.ddi-title { font-size: 0.88rem; font-weight: 600; margin-bottom: 3px; }
+.ddi-meta { font-size: 0.75rem; color: var(--text2); }
+.ddi-notes { font-size: 0.75rem; color: var(--text2); margin-top: 5px; line-height: 1.5; }
+
+/* ─────────────────────────────────────────────
+   Animations
+───────────────────────────────────────────── */
+@keyframes fadeIn      { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeSlideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes modalIn     { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ─────────────────────────────────────────────
+   Responsive
+───────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .dash-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 900px) {
+  .week-grid { grid-template-columns: repeat(4, 1fr); }
+  .dash-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 720px) {
+  :root { --sidebar-w: 0px; }
+  #sidebar { width: 260px; transform: translateX(-260px); }
+  #sidebar.open { transform: translateX(0); }
+  #main { margin-left: 0; }
+  #menu-toggle { display: flex; }
+  #content { padding: 16px; }
+  #topbar { padding: 0 16px; }
+  #search-input { width: 140px; }
+  #search-input:focus { width: 180px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid .form-group { width: 100%; }
+  /* 修正三：字體設為 16px，避免 iOS Safari 點擊欄位時自動放大頁面 */
+  .form-control { font-size: 16px; }
+  /* 修正一：強制 date/time input 在 iOS Safari 上不超出寬度 */
+  .form-control,
+  input[type="date"].form-control,
+  input[type="time"].form-control {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .modal-body { padding: 14px 16px; }
+  .modal-foot { padding: 12px 16px 20px; }
+  .week-grid { grid-template-columns: repeat(3, 1fr); }
+  .dash-grid { grid-template-columns: repeat(2, 1fr); }
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  /* 修正二：預留手機頂部安全區域，避免標題和叉叉被切掉 */
+  .modal-box { border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 92vh; width: 100%; padding-top: env(safe-area-inset-top, 0px); }
+  .modal-head { padding-top: max(20px, calc(env(safe-area-inset-top, 0px) + 12px)); }
+  .cal-cell { min-height: 64px; }
+  .cal-ev { display: none; }
+  #fab { bottom: 36px; right: 24px; width: 50px; height: 50px; font-size: 1.35rem; }
+}
+@media (max-width: 480px) {
+  .dash-grid { grid-template-columns: repeat(2, 1fr); }
+  .week-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ─────────────────────────────────────────────
+   密碼保護畫面
+───────────────────────────────────────────── */
+#login-screen {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#login-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-xl);
+  padding: 36px 32px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+}
+#login-box .logo-mark {
+  width: 52px; height: 52px;
+  font-size: 24px;
+  margin: 0 auto 16px;
+}
+#login-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+#login-sub {
+  font-size: 0.8rem;
+  color: var(--text3);
+  margin-bottom: 24px;
+}
+#login-input {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 16px;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+  text-align: center;
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+  box-sizing: border-box;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+#login-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+#login-btn {
+  width: 100%;
+  padding: 11px;
+  background: #c97c4a;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+#login-btn:hover { opacity: 0.88; }
+#login-error {
+  font-size: 0.78rem;
+  color: var(--c-review);
+  margin-top: 10px;
+  min-height: 18px;
+}
+</style>
+</head>
+<body>
+
+<!-- ──────── 密碼保護畫面 ──────── -->
+<div id="login-screen" style="display:none">
+  <div id="login-box">
+    <div class="logo-mark">🥨</div>
+    <div id="login-title">人資工作管理系統</div>
+    <div id="login-sub">請輸入密碼以繼續</div>
+    <input type="password" id="login-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkLogin()">
+    <button id="login-btn" onclick="checkLogin()">進入系統</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- ──────── SIDEBAR ──────── -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">🥨</div>
+    <div class="logo-text-wrap">
+      <div class="logo-title">人資工作管理系統</div>
+      <div class="logo-sub">HR Management</div>
+    </div>
+  </div>
+
+  <div class="sidebar-date-chip">
+    <div class="sdc-day" id="sdc-day"></div>
+    <div class="sdc-date" id="sdc-date"></div>
+  </div>
+
+  <nav>
+    <div class="nav-group-label">主要功能</div>
+    <div class="nav-item active" onclick="switchPage('dashboard')"><span class="nav-icon">🏠</span>儀表板</div>
+    <div class="nav-item" onclick="switchPage('today')"><span class="nav-icon">☀️</span>今日工作<span class="nav-badge" id="badge-today" style="display:none">0</span></div>
+    <div class="nav-item" onclick="switchPage('week')"><span class="nav-icon">📅</span>本週行程</div>
+    <div class="nav-item" onclick="switchPage('calendar')"><span class="nav-icon">🗓️</span>月曆</div>
+
+    <div class="nav-group-label">分類管理</div>
+    <div class="nav-item" onclick="switchPage('onboard')"><span class="nav-icon">🆕</span>新人報到<span class="nav-badge" id="badge-onboard" style="display:none">0</span></div>
+    <div class="nav-item" onclick="switchPage('interview')"><span class="nav-icon">🎤</span>面試安排<span class="nav-badge" id="badge-interview" style="display:none">0</span></div>
+    <div class="nav-item" onclick="switchPage('meeting')"><span class="nav-icon">📢</span>會議<span class="nav-badge" id="badge-meeting" style="display:none">0</span></div>
+    <div class="nav-item" onclick="switchPage('training')"><span class="nav-icon">📚</span>教育訓練<span class="nav-badge" id="badge-training" style="display:none">0</span></div>
+    <div class="nav-item" onclick="switchPage('review')"><span class="nav-icon">📋</span>考核表<span class="nav-badge urgent" id="badge-review" style="display:none">0</span></div>
+    <div class="nav-item" onclick="switchPage('admin')"><span class="nav-icon">📁</span>行政雜事<span class="nav-badge" id="badge-admin" style="display:none">0</span></div>
+  </nav>
+
+  <div class="sidebar-bottom">made by vkimcereal</div>
+</aside>
+
+<!-- ──────── MAIN ──────── -->
+<div id="main">
+  <div id="topbar">
+    <button id="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div id="page-title">儀表板</div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" class="form-control" style="border-radius:99px;padding-left:38px;" placeholder="搜尋任務…" oninput="handleSearch(this.value)">
+    </div>
+    <button class="topbar-btn" onclick="switchPage('today')">今日工作</button>
+  </div>
+
+  <div id="content"></div>
+</div>
+
+<!-- ──────── FAB ──────── -->
+<button id="fab" onclick="openAddModal()" title="新增任務">＋</button>
+
+<!-- ──────── TASK MODAL ──────── -->
+<div id="task-modal" style="display:none" class="modal-backdrop" onclick="handleBackdropClick(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-title">新增任務</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">日期 *</label>
+          <input type="date" id="f-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">星期</label>
+          <input type="text" id="f-weekday" class="form-control" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">開始時間</label>
+          <input type="time" id="f-time" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">結束時間 <span style="font-weight:400;color:var(--text3);font-size:0.68rem">（選填）</span></label>
+          <input type="time" id="f-time-end" class="form-control">
+        </div>
+        <div class="form-group fg-full">
+          <label class="form-label">分類 *</label>
+          <select id="f-category" class="form-control" onchange="updateDynamicFields()" required>
+            <option value="">請選擇分類</option>
+            <option value="onboard">🆕 新人報到</option>
+            <option value="interview">🎤 面試安排</option>
+            <option value="meeting">📢 會議</option>
+            <option value="training">📚 教育訓練</option>
+            <option value="review">📋 考核表</option>
+            <option value="admin">📁 行政雜事</option>
+          </select>
+        </div>
+        <div class="form-group fg-full">
+          <label class="form-label">標題 *</label>
+          <input type="text" id="f-title" class="form-control" placeholder="請輸入標題">
+        </div>
+        <div class="form-group fg-full">
+          <label class="form-label">備註 / 詳細內容</label>
+          <textarea id="f-notes" class="form-control" placeholder="備註或詳細說明…"></textarea>
+        </div>
+      </div>
+      <div id="dynamic-fields"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-danger" id="del-btn" style="display:none" onclick="deleteCurrentTask()">刪除</button>
+      <button class="btn btn-primary" onclick="saveTask()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──────── DAY MODAL ──────── -->
+<div id="day-modal" style="display:none" class="modal-backdrop" onclick="if(event.target===this)closeDayModal()">
+  <div class="modal-box" style="max-width:460px">
+    <div class="modal-head">
+      <h3 id="day-modal-title">行程詳情</h3>
+      <button class="modal-close" onclick="closeDayModal()">✕</button>
+    </div>
+    <div class="modal-body" id="day-modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="closeDayModal()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* ══════════════════════════════════════════
+   Firebase — ES Module 即時同步
+══════════════════════════════════════════ */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, doc,
+  onSnapshot, setDoc, deleteDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDUrUHPEL7xFffusalwRihJq6fFkVdWVYY",
+  authDomain: "hr-manager-7e568.firebaseapp.com",
+  projectId: "hr-manager-7e568",
+  storageBucket: "hr-manager-7e568.firebasestorage.app",
+  messagingSenderId: "7010592811",
+  appId: "1:7010592811:web:61652572eedca4561ea26e"
+};
+
+const app  = initializeApp(firebaseConfig);
+const db   = getFirestore(app);
+const COLL = collection(db, 'tasks');
+
+/* ══════════════════════════════════════════
+   Day.js init
+══════════════════════════════════════════ */
+dayjs.locale('zh-tw');
+dayjs.extend(window.dayjs_plugin_isSameOrBefore);
+dayjs.extend(window.dayjs_plugin_isSameOrAfter);
+
+const WD      = ['日','一','二','三','四','五','六'];
+const WD_FULL = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+
+/* ══════════════════════════════════════════
+   Category Config
+══════════════════════════════════════════ */
+const CAT = {
+  onboard:   { label:'新人報到', icon:'🆕', cls:'cat-onboard',   color:'var(--c-onboard)' },
+  interview: { label:'面試安排', icon:'🎤', cls:'cat-interview', color:'var(--c-interview)' },
+  meeting:   { label:'會議',     icon:'📢', cls:'cat-meeting',   color:'var(--c-meeting)' },
+  training:  { label:'教育訓練', icon:'📚', cls:'cat-training',  color:'var(--c-training)' },
+  review:    { label:'考核表',   icon:'📋', cls:'cat-review',    color:'var(--c-review)' },
+  admin:     { label:'行政雜事', icon:'📁', cls:'cat-admin',     color:'var(--c-admin)' },
+};
+
+/* ══════════════════════════════════════════
+   State
+══════════════════════════════════════════ */
+let tasks = [];
+let currentPage = 'dashboard';
+let calMonth = dayjs();
+let editingId = null;
+let searchQuery = '';
+
+/* ══════════════════════════════════════════
+   連線狀態 Toast
+══════════════════════════════════════════ */
+function showSync(msg, duration = 2500) {
+  let el = document.getElementById('sync-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sync-toast';
+    el.style.cssText = `position:fixed;bottom:90px;right:28px;background:#2d2620;color:#fff;
+      font-size:0.78rem;padding:8px 16px;border-radius:99px;z-index:300;
+      box-shadow:0 4px 16px rgba(0,0,0,0.18);opacity:0;transition:opacity 0.3s;
+      pointer-events:none;font-family:var(--font-body);white-space:nowrap`;
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  if (duration > 0) el._t = setTimeout(() => { el.style.opacity = '0'; }, duration);
+}
+
+/* ══════════════════════════════════════════
+   Firebase CRUD
+══════════════════════════════════════════ */
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+async function dbSave(task) {
+  try { await setDoc(doc(db, 'tasks', task.id), task); }
+  catch(e) { console.error('write err', e); showSync('⚠️ 儲存失敗，請確認網路連線', 4000); }
+}
+
+async function dbDelete(id) {
+  try { await deleteDoc(doc(db, 'tasks', id)); }
+  catch(e) { console.error('delete err', e); showSync('⚠️ 刪除失敗，請確認網路連線', 4000); }
+}
+
+// 即時監聽 Firestore，任何裝置的變更都會同步推送
+function startListener() {
+  onSnapshot(COLL, snap => {
+    tasks = snap.docs.map(d => d.data());
+    tasks.sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+    // 同時備份到 localStorage（離線保護）
+    try { localStorage.setItem('hr_backup', JSON.stringify(tasks)); } catch(e){}
+    updateBadges();
+    renderPage();
+    showSync('✓ 已同步', 1200);
+  }, err => {
+    console.error('listener err', err);
+    showSync('⚠️ 離線中，使用本機備份', 0);
+    // 載入本機備份
+    try { tasks = JSON.parse(localStorage.getItem('hr_backup') || localStorage.getItem('hr_tasks') || '[]'); }
+    catch(e){ tasks = []; }
+    updateBadges(); renderPage();
+  });
+}
+
+function saveTasks() { updateBadges(); } // Firestore 版不需要手動存，onSnapshot 會自動同步
+
+/* ══════════════════════════════════════════
+   Badges
+══════════════════════════════════════════ */
+function updateBadges() {
+  const today = dayjs().format('YYYY-MM-DD');
+  const n = tasks.filter(t => t.date === today && !t.done).length;
+  setbadge('badge-today', n);
+  Object.keys(CAT).forEach(cat => {
+    setbadge('badge-'+cat, tasks.filter(t => t.category === cat && !t.done).length);
+  });
+}
+function setbadge(id, n) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = n || '';
+  el.style.display = n ? '' : 'none';
+}
+
+/* ══════════════════════════════════════════
+   Sidebar
+══════════════════════════════════════════ */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('show');
+}
+
+/* ══════════════════════════════════════════
+   Navigation
+══════════════════════════════════════════ */
+const PAGE_TITLES = {
+  dashboard:'儀表板', today:'今日工作', week:'本週行程', calendar:'月曆',
+  onboard:'新人報到', interview:'面試安排', meeting:'會議',
+  training:'教育訓練', review:'考核表', admin:'行政雜事'
+};
+const NAV_MAP = {dashboard:0,today:1,week:2,calendar:3,onboard:4,interview:5,meeting:6,training:7,review:8,admin:9};
+
+function switchPage(page) {
+  currentPage = page;
+  searchQuery = '';
+  document.getElementById('search-input').value = '';
+  closeSidebar();
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const items = document.querySelectorAll('.nav-item');
+  if (NAV_MAP[page] !== undefined && items[NAV_MAP[page]]) items[NAV_MAP[page]].classList.add('active');
+  renderPage();
+}
+
+function renderPage() {
+  document.getElementById('page-title').textContent = PAGE_TITLES[currentPage] || '';
+  const el = document.getElementById('content');
+  if      (currentPage === 'dashboard') el.innerHTML = renderDashboard();
+  else if (currentPage === 'today')     el.innerHTML = renderToday();
+  else if (currentPage === 'week')      el.innerHTML = renderWeek();
+  else if (currentPage === 'calendar')  el.innerHTML = renderCalendar();
+  else                                   el.innerHTML = renderCategory(currentPage);
+}
+
+/* ══════════════════════════════════════════
+   Search
+══════════════════════════════════════════ */
+function handleSearch(val) {
+  searchQuery = val.toLowerCase().trim();
+  searchQuery ? renderSearch() : renderPage();
+}
+function renderSearch() {
+  const hits = tasks.filter(t =>
+    t.title.toLowerCase().includes(searchQuery) ||
+    (t.notes||'').toLowerCase().includes(searchQuery) ||
+    Object.values(t.extra||{}).join(' ').toLowerCase().includes(searchQuery)
+  ).sort(byDate);
+  document.getElementById('content').innerHTML = `
+    <div class="sec-header">
+      <div class="sec-title">🔍 搜尋「${esc(searchQuery)}」</div>
+      <span class="sec-count">${hits.length} 筆</span>
+    </div>
+    <div class="tasks-list">${hits.length ? hits.map(card).join('') : empty('找不到相符的任務')}</div>`;
+}
+
+/* ══════════════════════════════════════════
+   Dashboard
+══════════════════════════════════════════ */
+function renderDashboard() {
+  const today = dayjs().format('YYYY-MM-DD');
+  const now = dayjs();
+  const todayAll = tasks.filter(t => t.date === today);
+  const cnt = k => todayAll.filter(t => t.category === k).length;
+
+  const urgentReview = tasks.filter(t => {
+    if (t.done || t.category !== 'review') return false;
+    const dt = t.extra?.recallDate
+      ? dayjs(t.extra.recallDate + (t.extra.recallTime ? ' '+t.extra.recallTime : ''))
+      : null;
+    return dt && dt.isBefore(now.add(3,'day'));
+  });
+
+  let alertHtml = '';
+  if (urgentReview.length) {
+    const items = urgentReview.map(t => {
+      const dt = t.extra?.recallDate ? dayjs(t.extra.recallDate + (t.extra.recallTime ? ' '+t.extra.recallTime : '')) : null;
+      const over = dt && dt.isBefore(now);
+      return `<div class="ab-item">${over ? '🔴' : '🟡'} <b>${esc(t.extra?.reviewPerson || t.title)}</b> — 回收：${t.extra?.recallDate || '未設定'}${t.extra?.recallTime ? ' '+t.extra.recallTime : ''}</div>`;
+    }).join('');
+    alertHtml = `<div class="alert-banner alert-red">
+      <div class="ab-icon">⚠️</div>
+      <div class="ab-body">
+        <div class="ab-title">考核表提醒（${urgentReview.length} 份待確認）</div>
+        <div class="ab-items">${items}</div>
+      </div>
+    </div>`;
+  }
+
+  const urgentToday = [...todayAll].filter(t=>!t.done).sort(byDate).slice(0,3);
+  const upcoming = tasks.filter(t => t.category==='onboard' && !t.done
+    && dayjs(t.date).isSameOrAfter(now,'day')
+    && dayjs(t.date).isBefore(now.add(8,'day'))
+  ).sort(byDate);
+
+  const statCard = (cls, icon, label, num, sub) => `
+    <div class="stat-card sc-${cls}" onclick="switchPage('${cls}')" style="cursor:pointer">
+      <span class="stat-icon">${icon}</span>
+      <div class="stat-num">${num}</div>
+      <div class="stat-label">${label}</div>
+      <div class="stat-sub">${sub}</div>
+    </div>`;
+
+  const reviewPending = tasks.filter(t=>t.category==='review'&&!t.done).length;
+  const adminPending  = tasks.filter(t=>t.category==='admin'&&!t.done).length;
+
+  return `
+    <div class="dash-grid">
+      ${statCard('onboard',   '🆕', '新人報到', cnt('onboard'),   '今天')}
+      ${statCard('interview', '🎤', '面試安排', cnt('interview'), '今天')}
+      ${statCard('meeting',   '📢', '會議',     cnt('meeting'),   '今天')}
+      ${statCard('training',  '📚', '教育訓練', cnt('training'),  '今天')}
+      ${statCard('review',    '📋', '考核表待收', reviewPending,  '全部待辦')}
+      ${statCard('admin',     '📁', '行政待辦', adminPending,    '全部待辦')}
+    </div>
+    ${alertHtml}
+    ${urgentToday.length ? `
+      <div class="sec-header"><div class="sec-title">⚡ 今日最急件</div><span class="sec-count">${urgentToday.length} 件</span></div>
+      <div class="tasks-list" style="margin-bottom:24px">${urgentToday.map(card).join('')}</div>` : ''}
+    ${upcoming.length ? `
+      <div class="sec-header"><div class="sec-title">🆕 近期報到（7天內）</div><span class="sec-count">${upcoming.length} 位</span></div>
+      <div class="tasks-list">${upcoming.map(card).join('')}</div>` : ''}
+    ${!tasks.length ? `<div style="text-align:center;padding:70px 20px;color:var(--text3)">
+      <div style="font-size:3.5rem;margin-bottom:14px">📋</div>
+      <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:var(--text2);margin-bottom:6px">歡迎使用人資工作管理系統</div>
+      <div style="font-size:0.85rem">點擊右下角 ＋ 開始新增第一筆任務</div>
+    </div>` : ''}`;
+}
+
+/* ══════════════════════════════════════════
+   Today
+══════════════════════════════════════════ */
+function renderToday() {
+  const today = dayjs().format('YYYY-MM-DD');
+  const all = tasks.filter(t => t.date === today).sort(byDate);
+  const pending = all.filter(t=>!t.done);
+  const done    = all.filter(t=>t.done);
+  return `
+    <div class="sec-header">
+      <div class="sec-title">☀️ 今日工作</div>
+      <span class="sec-count">${dayjs().format('M月D日')}（${WD_FULL[dayjs().day()]}）</span>
+    </div>
+    ${!all.length ? empty('今天沒有任何任務') : ''}
+    ${pending.length ? `<div class="tasks-list">${pending.map(card).join('')}</div>` : ''}
+    ${done.length ? `
+      <div class="section-divider"><span>已完成 ${done.length} 件</span></div>
+      <div class="tasks-list">${done.map(card).join('')}</div>` : ''}`;
+}
+
+/* ══════════════════════════════════════════
+   Week
+══════════════════════════════════════════ */
+function renderWeek() {
+  const now = dayjs();
+  const start = now.day(0);
+  let cols = '';
+  for (let i = 0; i < 7; i++) {
+    const d = start.add(i,'day');
+    const ds = d.format('YYYY-MM-DD');
+    const isToday = ds === now.format('YYYY-MM-DD');
+    const dayTasks = tasks.filter(t => t.date === ds).sort(byDate);
+    const evHtml = dayTasks.length
+      ? dayTasks.map(t => `<div class="week-ev ${CAT[t.category]?.cls||''}" onclick="openEditModal('${t.id}')">
+          ${(t.timeDisplay||t.time) ? `<div class="ev-time">${t.timeDisplay||t.time}</div>` : ''}
+          <div class="ev-title">${esc(t.title)}</div>
+        </div>`).join('')
+      : `<div class="week-empty">—</div>`;
+    cols += `<div class="week-col ${isToday?'today-col':''}">
+      <div class="week-col-head">
+        <div class="wd">${WD[d.day()]}</div>
+        <div class="wdate">${d.date()}</div>
+      </div>
+      <div class="week-col-body">${evHtml}</div>
+    </div>`;
+  }
+  return `
+    <div class="sec-header">
+      <div class="sec-title">📅 本週行程</div>
+      <span class="sec-count">${start.format('M/D')} — ${start.add(6,'day').format('M/D')}</span>
+    </div>
+    <div class="week-grid">${cols}</div>`;
+}
+
+/* ══════════════════════════════════════════
+   Calendar
+══════════════════════════════════════════ */
+function renderCalendar() {
+  const year = calMonth.year(), month = calMonth.month();
+  const first = calMonth.startOf('month');
+  const last  = calMonth.endOf('month');
+  const startDay = first.day();
+  const today = dayjs().format('YYYY-MM-DD');
+  let cells = '';
+  for (let i = 0; i < startDay; i++) cells += calCell(first.subtract(startDay-i,'day'), true, today);
+  for (let d = 1; d <= calMonth.daysInMonth(); d++) cells += calCell(calMonth.date(d), false, today);
+  const rem = 42 - (startDay + calMonth.daysInMonth());
+  for (let i = 1; i <= rem; i++) cells += calCell(last.add(i,'day'), true, today);
+  return `
+    <div class="cal-wrap">
+      <div class="cal-nav">
+        <div class="cal-nav-month">${year} 年 ${month+1} 月</div>
+        <button class="cal-btn" onclick="calNav(-1)">‹</button>
+        <button class="cal-btn" onclick="calNav(1)">›</button>
+        <button class="cal-btn cal-today-btn" onclick="calToday()">今天</button>
+      </div>
+      <div class="cal-weekdays">${WD.map(d=>`<div class="cal-wd">${d}</div>`).join('')}</div>
+      <div class="cal-days">${cells}</div>
+    </div>`;
+}
+
+function calCell(d, other, today) {
+  const ds = d.format('YYYY-MM-DD');
+  const isToday = ds === today;
+  const dt = tasks.filter(t => t.date === ds);
+  const dots = dt.slice(0,3).map(t =>
+    `<div class="cal-ev cat-${t.category}" title="${esc(t.title)}">${esc(t.title)}</div>`
+  ).join('');
+  const more = dt.length > 3 ? `<div class="cal-more">+${dt.length-3} 更多</div>` : '';
+  return `<div class="cal-cell${other?' other':''} ${isToday?' today':''}" onclick="openDayModal('${ds}')">
+    <div class="cal-dn">${d.date()}</div>
+    ${dots}${more}
+  </div>`;
+}
+function calNav(dir) { calMonth = calMonth.add(dir,'month'); renderPage(); }
+
+/* ══════════════════════════════════════════
+   Day Modal
+══════════════════════════════════════════ */
+function openDayModal(ds) {
+  const d = dayjs(ds);
+  document.getElementById('day-modal-title').textContent = `${d.format('YYYY/MM/DD')}（${WD_FULL[d.day()]}）`;
+  const dt = tasks.filter(t => t.date === ds).sort(byDate);
+  const body = document.getElementById('day-modal-body');
+  if (!dt.length) {
+    body.innerHTML = empty('當天沒有任何任務');
+  } else {
+    body.innerHTML = dt.map(t => {
+      const c = CAT[t.category]||{};
+      const timeStr = (t.timeDisplay||t.time) ? ` · ${t.timeDisplay||t.time}` : '';
+      return `<div class="ddi" style="border-left-color:${c.color||'var(--border)'}">
+        <div class="ddi-title">${c.icon||''} ${esc(t.title)}</div>
+        <div class="ddi-meta">${c.label||''}${timeStr}${t.done ? ' · ✅ 已完成' : ''}</div>
+        ${t.notes ? `<div class="ddi-notes">${esc(t.notes)}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('day-modal').style.display = 'flex';
+}
+function closeDayModal() { document.getElementById('day-modal').style.display = 'none'; }
+
+/* ══════════════════════════════════════════
+   Category Page
+══════════════════════════════════════════ */
+function renderCategory(cat) {
+  const all = tasks.filter(t => t.category === cat).sort(byDate);
+  const pending = all.filter(t=>!t.done);
+  const done    = all.filter(t=>t.done);
+  const cfg = CAT[cat];
+  return `
+    <div class="sec-header">
+      <div class="sec-title">${cfg.icon} ${cfg.label}</div>
+      <span class="sec-count">${pending.length} 待辦・${done.length} 已完成</span>
+    </div>
+    ${!all.length ? empty(`目前沒有${cfg.label}任務`) : ''}
+    ${pending.length ? `<div class="tasks-list">${pending.map(card).join('')}</div>` : ''}
+    ${done.length ? `
+      <div class="section-divider"><span>已完成 ${done.length} 件</span></div>
+      <div class="tasks-list">${done.map(card).join('')}</div>` : ''}`;
+}
+
+/* ══════════════════════════════════════════
+   Task Card
+══════════════════════════════════════════ */
+const EXTRA_MAP = {
+  onboard:   [['name','姓名'],['dept','部門']],
+  interview: [['interviewee','面試者'],['position','應徵職位'],['interviewer','面試官']],
+  meeting:   [['meetingName','會議名稱'],['room','會議室']],
+  training:  [['courseName','課程名稱'],['location','地點'],['bizUnit','事業體']],
+  review:    [['reviewDept','考核部門'],['reviewPerson','考核人員'],['reviewer','考核主管'],['recallDate','回收日期'],['recallTime','回收時間']],
+  admin:     [],
+};
+
+function card(t) {
+  const cat = CAT[t.category] || {};
+  const now = dayjs();
+  const ex  = t.extra || {};
+  const isOverdue = !t.done && t.date < now.format('YYYY-MM-DD');
+
+  let reviewBadge = '';
+  if (t.category === 'review' && !t.done && ex.recallDate) {
+    const rdt = dayjs(ex.recallDate + (ex.recallTime ? ' '+ex.recallTime : ''));
+    if (rdt.isBefore(now)) reviewBadge = `<span class="task-badge badge-overdue">逾期</span>`;
+    else if (rdt.isBefore(now.add(3,'day'))) reviewBadge = `<span class="task-badge badge-soon">即將到期</span>`;
+  }
+  const autoBadge = t.isNotifyTask ? `<span class="task-badge badge-auto">🔔 自動提醒</span>` : '';
+
+  const chipFields = EXTRA_MAP[t.category] || [];
+  const chips = chipFields.filter(([k])=>ex[k]).map(([k,l])=>`<span class="task-chip"><b>${l}：</b>${esc(ex[k])}</span>`).join('');
+
+  let notifyChip = '';
+  if (t.category === 'onboard' && t.notifyTaskId) {
+    const nt = tasks.find(n => n.id === t.notifyTaskId);
+    if (nt) notifyChip = `<span class="task-chip notify-chip">🔔 通知提醒：${nt.date}${nt.done?' ✅':''}</span>`;
+  }
+
+  const timeStr = (t.timeDisplay||t.time) || '';
+  const whenStr = [t.date, t.weekday, timeStr].filter(Boolean).join(' · ');
+
+  return `
+    <div class="task-card ${cat.cls||''} ${t.done?'done':''}" id="card-${t.id}">
+      ${reviewBadge}${autoBadge}
+      <div class="task-bar"></div>
+      <div class="task-inner">
+        <input type="checkbox" class="task-check" ${t.done?'checked':''} onchange="toggleDone('${t.id}',this.checked)">
+        <div class="task-body">
+          <div class="task-meta">
+            <span class="cat-pill">${cat.icon||''} ${cat.label||''}</span>
+            <span class="task-when">${esc(whenStr)}${isOverdue ? '<span class="task-overdue-text">已過期</span>' : ''}</span>
+          </div>
+          <div class="task-title">${esc(t.title)}</div>
+          ${t.notes ? `<div class="task-notes">${esc(t.notes)}</div>` : ''}
+          ${(chips||notifyChip) ? `<div class="task-chips">${chips}${notifyChip}</div>` : ''}
+        </div>
+        <div class="task-actions">
+          <button class="task-btn" onclick="openEditModal('${t.id}')" title="編輯">✏️</button>
+          <button class="task-btn del" onclick="confirmDelete('${t.id}')" title="刪除">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════
+   Helpers
+══════════════════════════════════════════ */
+function byDate(a, b) {
+  return ((a.date||'')+' '+(a.time||'00:00')).localeCompare((b.date||'')+' '+(b.time||'00:00'));
+}
+function empty(msg) {
+  return `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">${msg}</div></div>`;
+}
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ══════════════════════════════════════════
+   Toggle Done / Delete
+══════════════════════════════════════════ */
+async function toggleDone(id, val) {
+  const t = tasks.find(t=>t.id===id);
+  if (!t) return;
+  await dbSave({ ...t, done: val });
+}
+async function confirmDelete(id) {
+  if (!confirm('確定要刪除此任務？')) return;
+  const t = tasks.find(t => t.id === id);
+  if (t && t.category === 'onboard' && t.notifyTaskId) {
+    await dbDelete(t.notifyTaskId);
+  }
+  await dbDelete(id);
+}
+async function deleteCurrentTask() {
+  if (!editingId || !confirm('確定要刪除此任務？')) return;
+  const t = tasks.find(t => t.id === editingId);
+  if (t && t.category === 'onboard' && t.notifyTaskId) {
+    await dbDelete(t.notifyTaskId);
+  }
+  await dbDelete(editingId);
+  closeModal();
+}
+
+/* ══════════════════════════════════════════
+   Modal open/close
+══════════════════════════════════════════ */
+function openAddModal(prefillDate) {
+  editingId = null;
+  document.getElementById('modal-title').textContent = '新增任務';
+  document.getElementById('del-btn').style.display = 'none';
+  document.getElementById('f-date').value = prefillDate || dayjs().format('YYYY-MM-DD');
+  document.getElementById('f-time').value = '';
+  document.getElementById('f-time-end').value = '';
+  document.getElementById('f-category').value = '';
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-notes').value = '';
+  updateWeekday(); updateDynamicFields();
+  document.getElementById('task-modal').style.display = 'flex';
+}
+function openEditModal(id) {
+  const t = tasks.find(t=>t.id===id);
+  if (!t) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = '編輯任務';
+  document.getElementById('del-btn').style.display = '';
+  document.getElementById('f-date').value = t.date||'';
+  document.getElementById('f-time').value = t.time||'';
+  document.getElementById('f-time-end').value = t.timeEnd||'';
+  document.getElementById('f-category').value = t.category||'';
+  document.getElementById('f-title').value = t.title||'';
+  document.getElementById('f-notes').value = t.notes||'';
+  updateWeekday(); updateDynamicFields();
+  const ex = t.extra||{};
+  Object.keys(ex).forEach(k => { const el = document.getElementById('df-'+k); if (el) el.value = ex[k]; });
+  document.getElementById('task-modal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('task-modal').style.display = 'none'; editingId = null; }
+function handleBackdropClick(e) { if (e.target === document.getElementById('task-modal')) closeModal(); }
+
+/* ══════════════════════════════════════════
+   Weekday
+══════════════════════════════════════════ */
+function updateWeekday() {
+  const v = document.getElementById('f-date').value;
+  if (v) document.getElementById('f-weekday').value = WD_FULL[dayjs(v).day()];
+}
+
+/* ══════════════════════════════════════════
+   Dynamic Fields
+══════════════════════════════════════════ */
+const DYNAMIC_FIELDS = {
+  onboard:   [
+    { id:'name', label:'報到者姓名 *', type:'text', placeholder:'例：王小明' },
+    { id:'dept', label:'部門 *',       type:'text', placeholder:'例：業務部' },
+  ],
+  interview: [
+    { id:'interviewee', label:'面試者姓名 *', type:'text', placeholder:'例：陳美麗' },
+    { id:'position',    label:'應徵職位 *',   type:'text', placeholder:'例：行政助理' },
+    { id:'interviewer', label:'面試官',        type:'text', placeholder:'例：張經理' },
+  ],
+  meeting:   [
+    { id:'meetingName', label:'會議名稱', type:'text', placeholder:'例：週例會' },
+    { id:'room',        label:'會議室',   type:'text', placeholder:'例：A301' },
+  ],
+  training:  [
+    { id:'courseName', label:'課程名稱 *', type:'text',   placeholder:'例：職場倫理課程' },
+    { id:'location',   label:'地點',       type:'text',   placeholder:'例：2F大會議室' },
+    { id:'bizUnit',    label:'事業體',     type:'select', options:['','總公司','商不動','北屯店','國光店'] },
+  ],
+  review:    [
+    { id:'reviewDept',   label:'考核部門 *',     type:'text', placeholder:'例：資訊部' },
+    { id:'reviewPerson', label:'考核人員名稱 *', type:'text', placeholder:'例：李大華' },
+    { id:'reviewer',     label:'考核主管名稱',   type:'text', placeholder:'例：張經理' },
+    { id:'recallDate',   label:'回收日期 *',     type:'date', placeholder:'' },
+    { id:'recallTime',   label:'回收時間',       type:'time', placeholder:'' },
+  ],
+  admin: [],
+};
+
+function updateDynamicFields() {
+  updateWeekday();
+  const cat = document.getElementById('f-category').value;
+  const fields = DYNAMIC_FIELDS[cat] || [];
+  const container = document.getElementById('dynamic-fields');
+  if (!fields.length) { container.innerHTML = ''; return; }
+  container.innerHTML = `<div class="form-grid">${fields.map(f => {
+    if (f.type === 'select') {
+      const opts = f.options.map(o => `<option value="${esc(o)}">${o||'請選擇…'}</option>`).join('');
+      return `<div class="form-group"><label class="form-label">${f.label}</label><select id="df-${f.id}" class="form-control">${opts}</select></div>`;
+    }
+    return `<div class="form-group"><label class="form-label">${f.label}</label><input type="${f.type}" id="df-${f.id}" class="form-control" placeholder="${f.placeholder||''}"></div>`;
+  }).join('')}</div>`;
+}
+
+/* ══════════════════════════════════════════
+   Save Task → Firestore
+══════════════════════════════════════════ */
+async function saveTask() {
+  const date     = document.getElementById('f-date').value;
+  const time     = document.getElementById('f-time').value;
+  const timeEnd  = document.getElementById('f-time-end').value;
+  const category = document.getElementById('f-category').value;
+  const title    = document.getElementById('f-title').value.trim();
+  const notes    = document.getElementById('f-notes').value.trim();
+
+  if (!date)     { alert('請選擇日期'); return; }
+  if (!category) { alert('請選擇分類'); return; }
+  if (!title)    { alert('請輸入標題'); return; }
+
+  const timeDisplay = time ? (timeEnd ? `${time}–${timeEnd}` : time) : '';
+  const weekday = WD_FULL[dayjs(date).day()];
+
+  const extra = {};
+  const fields = DYNAMIC_FIELDS[category] || [];
+  fields.forEach(f => { const el = document.getElementById('df-'+f.id); if (el) extra[f.id] = el.value.trim(); });
+  for (const f of fields.filter(f=>f.label.includes('*'))) {
+    if (!extra[f.id]) { alert(`請填寫「${f.label.replace(' *','')}」`); return; }
+  }
+
+  const currentEditingId = editingId;
+  closeModal();
+  showSync('儲存中…', 0);
+
+  if (currentEditingId) {
+    const old = tasks.find(t=>t.id===currentEditingId);
+    if (old) {
+      await dbSave({ ...old, date, time, timeEnd, timeDisplay, weekday, category, title, notes, extra });
+      if (category==='onboard' && old.date!==date && old.notifyTaskId) {
+        const nt = tasks.find(t=>t.id===old.notifyTaskId);
+        if (nt) {
+          const nd = dayjs(date).subtract(7,'day').format('YYYY-MM-DD');
+          await dbSave({ ...nt, date:nd, weekday:WD_FULL[dayjs(nd).day()],
+            title:`📬 寄出主管通知 & 資訊通知 — ${extra.name||title}（${date} 報到）` });
+        }
+      }
+    }
+  } else {
+    const newId = genId();
+    const task = { id:newId, date, time, timeEnd, timeDisplay, weekday, category, title, notes, extra, done:false, createdAt:Date.now() };
+    if (category === 'onboard') {
+      const nd = dayjs(date).subtract(7,'day').format('YYYY-MM-DD');
+      const nid = genId();
+      task.notifyTaskId = nid;
+      await dbSave(task);
+      await dbSave({
+        id:nid, date:nd, time:'', timeEnd:'', timeDisplay:'',
+        weekday:WD_FULL[dayjs(nd).day()], category:'admin',
+        title:`📬 寄出主管通知 & 資訊通知 — ${extra.name||title}（${date} 報到）`,
+        notes:`提醒：${extra.name||title} 預計 ${date}（${weekday}）報到，請今日寄出主管通知及資訊通知。`,
+        extra:{}, done:false, createdAt:Date.now()+1,
+        isNotifyTask:true, linkedOnboardId:newId,
+      });
+    } else {
+      await dbSave(task);
+    }
+  }
+}
+
+/* ══════════════════════════════════════════
+   把互動函式掛到 window（ES module 內無法直接 inline onclick）
+══════════════════════════════════════════ */
+Object.assign(window, {
+  checkLogin,
+  switchPage, toggleSidebar, closeSidebar,
+  handleSearch, openAddModal, openEditModal, closeModal,
+  handleBackdropClick, updateDynamicFields,
+  toggleDone, confirmDelete, deleteCurrentTask,
+  saveTask, openDayModal, closeDayModal, calNav,
+  calToday() { calMonth = dayjs(); renderPage(); },
+});
+
+/* ══════════════════════════════════════════
+   Init
+══════════════════════════════════════════ */
+/* ══════════════════════════════════════════
+   密碼保護
+══════════════════════════════════════════ */
+const PASSWORD = 'hr2026';  // ← 在這裡修改你的密碼
+const LOGIN_KEY = 'hr_logged_in';
+
+function checkLogin() {
+  const val = document.getElementById('login-input').value;
+  if (val === PASSWORD) {
+    localStorage.setItem(LOGIN_KEY, '1');
+    document.getElementById('login-screen').style.display = 'none';
+    startApp();
+  } else {
+    document.getElementById('login-error').textContent = '密碼錯誤，請再試一次';
+    document.getElementById('login-input').value = '';
+    document.getElementById('login-input').focus();
+  }
+}
+
+function startApp() {
+  const now = dayjs();
+  document.getElementById('sdc-day').textContent  = WD_FULL[now.day()];
+  document.getElementById('sdc-date').textContent = now.format('YYYY 年 M 月 D 日');
+  document.getElementById('f-date').addEventListener('change', updateWeekday);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal(); closeDayModal(); }
+  });
+  showSync('🔗 連接資料庫中…', 0);
+  startListener();
+}
+
+function init() {
+  const now = dayjs();
+  if (localStorage.getItem(LOGIN_KEY) === '1') {
+    // 已登入過，直接進入系統
+    startApp();
+  } else {
+    // 顯示密碼畫面
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-input').focus();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+
+</head>
+</body>
+</html>
